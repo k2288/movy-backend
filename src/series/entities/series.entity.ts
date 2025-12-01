@@ -1,86 +1,56 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToMany, JoinTable, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
-import { Genre } from '../../genre/entities/genre.entity';
-import { Cast } from '../../cast/entities/cast.entity';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToMany, JoinTable, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { Season } from './season.entity';
+import { Genre } from '../../genre/entities/genre.entity';
 import { ApiProperty } from '@nestjs/swagger';
+import { Cast } from '../../cast/entities/cast.entity';
 
 @Entity('series')
 export class Series {
-  @ApiProperty({ description: 'شناسه یکتای سریال' })
+  @ApiProperty({ description: 'The unique identifier for the series.' })
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty({ description: 'عنوان سریال' })
-  @Column({ type: 'varchar', length: 255 })
+  @ApiProperty({ description: 'The title of the series.' })
+  @Column()
   title: string;
 
-  @ApiProperty({ description: 'توضیحات سریال' })
-  @Column({ type: 'text' })
+  @ApiProperty({ description: 'A brief description of the series.' })
+  @Column('text')
   description: string;
 
-  @ApiProperty({ description: 'تاریخ انتشار اولین قسمت' })
-  @Column({ type: 'date' })
-  firstAirDate: Date;
+  @ApiProperty({ description: 'The release date of the first episode.' })
+  @Column()
+  releaseDate: Date;
 
-  @ApiProperty({ description: 'تاریخ انتشار آخرین قسمت' })
-  @Column({ type: 'date', nullable: true })
-  lastAirDate: Date;
-
-  @ApiProperty({ description: 'امتیاز متوسط' })
-  @Column({ type: 'decimal', precision: 3, scale: 1, default: 0 })
-  voteAverage: number;
-
-  @ApiProperty({ description: 'مسیر پوستر' })
-  @Column({ type: 'varchar', length: 500, nullable: true })
+  @ApiProperty({ description: 'The path to the poster image.' })
+  @Column()
   posterPath: string;
 
-  @ApiProperty({ description: 'مسیر تصویر پس‌زمینه' })
-  @Column({ type: 'varchar', length: 500, nullable: true })
+  @ApiProperty({ description: 'The path to the backdrop image.' })
+  @Column()
   backdropPath: string;
 
-  @ApiProperty({ description: 'تعداد فصل‌ها' })
-  @Column({ type: 'int', default: 0 })
-  numberOfSeasons: number;
-
-  @ApiProperty({ description: 'تعداد قسمت‌ها' })
-  @Column({ type: 'int', default: 0 })
-  numberOfEpisodes: number;
-
-  @ApiProperty({ description: 'وضعیت' })
-  @Column({ type: 'varchar', length: 50, default: 'Returning Series' })
-  status: string;
-
-  @ApiProperty({ description: 'زبان اصلی' })
-  @Column({ type: 'varchar', length: 10, default: 'fa' })
-  originalLanguage: string;
-
-  @ApiProperty({ description: 'تعداد رای‌ها' })
-  @Column({ type: 'int', default: 0 })
-  voteCount: number;
-
-  @ApiProperty({ description: 'مشهوریت' })
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
-  popularity: number;
-
-  @ApiProperty({ description: 'تاریخ ایجاد' })
-  @CreateDateColumn()
-  createdAt: Date;
-
-  @ApiProperty({ description: 'تاریخ بروزرسانی' })
-  @UpdateDateColumn()
-  updatedAt: Date;
-
+  @ApiProperty({ description: 'The list of genres associated with the series.' })
   @ManyToMany(() => Genre, genre => genre.series)
   @JoinTable({
     name: 'series_genres',
     joinColumn: { name: 'seriesId', referencedColumnName: 'id' },
-    inverseJoinColumn: { name: 'genreId', referencedColumnName: 'id' }
+    inverseJoinColumn: { name: 'genreId', referencedColumnName: 'id' },
   })
   genres: Genre[];
 
-  @OneToMany(() => Cast, cast => cast.series)
-  cast: Cast[];
-
-  @OneToMany(() => Season, season => season.series)
+  @ApiProperty({ description: 'The list of seasons in the series.' })
+  @OneToMany(() => Season, season => season.series, { cascade: true })
   seasons: Season[];
-} 
+
+  @ApiProperty({ description: 'The timestamp of when the series was created.' })
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @ApiProperty({ description: 'The timestamp of when the series was last updated.' })
+  @UpdateDateColumn()
+  updatedAt: Date;
+
+  @OneToMany(() => Cast, cast => cast.series, { cascade: true })
+  cast: Cast[];
+}

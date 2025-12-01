@@ -4,9 +4,6 @@ import { AppService } from './app.service';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ELASTIC_SERVICE, IElasticService } from './elastic/interfaces/elastic-service.interface';
-import { ElasticModule } from './elastic/elastic.module';
-import { TypeormLogger } from './logger/typeorm-logger.service';
 import { ConfigModule } from '@nestjs/config';
 import { CacheModule, CacheStore } from '@nestjs/cache-manager';
 import { redisStore } from 'cache-manager-redis-yet';
@@ -16,14 +13,12 @@ import { ThrottlerStorageRedisService } from 'nestjs-throttler-storage-redis';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 import { UserModule } from './user/user.module';
-import { TaskModule } from './task/task.module';
-import { DashboardModule } from './dashboard/dashboard.module';
 import { MovieModule } from './movie/movie.module';
 import { SeriesModule } from './series/series.module';
-import { PersonModule } from './person/person.module';
-import { SearchModule } from './search/search.module';
 import { GenreModule } from './genre/genre.module';
-import { CastModule } from './cast/cast.module';
+import { AuthModule } from './auth/auth.module';
+import { AdminModule } from './admin/admin.module';
+import { PublicModule } from './public/public.module';
 
 @Module({
   imports: [
@@ -53,9 +48,8 @@ import { CastModule } from './cast/cast.module';
 
     //   }]
     // }),
-    ElasticModule,
     TypeOrmModule.forRootAsync({
-      useFactory: (elasticService: IElasticService) => ({
+      useFactory: () => ({
         type: 'mysql',
         keepConnectionAlive: true,
         host: process.env.DB_HOST,
@@ -68,7 +62,6 @@ import { CastModule } from './cast/cast.module';
         autoLoadEntities: true,
         synchronize: process.env.DB_SYNCRONIZE === 'true',
         maxQueryExecutionTime: +process.env.DB_MAX_QUERY_EXECUTATION_TIME,
-        logger: new TypeormLogger(elasticService),
         extra: {
           connectionLimit: +process.env.DB_CONNECTION_LIMIT || 1000,
         },
@@ -85,7 +78,6 @@ import { CastModule } from './cast/cast.module';
           duration: 300000 // 5 minutes
         },
       }),
-      inject: [ELASTIC_SERVICE]
     }),
     CacheModule.registerAsync({
       isGlobal: true,
@@ -114,14 +106,12 @@ import { CastModule } from './cast/cast.module';
     }),
     ScheduleModule.forRoot(),
     UserModule,
-    TaskModule,
-    DashboardModule,
     MovieModule,
     SeriesModule,
-    PersonModule,
-    SearchModule,
     GenreModule,
-    CastModule,
+    AuthModule,
+    AdminModule,
+    PublicModule,
   ],
   controllers: [AppController],
   providers: [

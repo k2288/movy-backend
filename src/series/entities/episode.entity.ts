@@ -1,57 +1,46 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { Season } from './season.entity';
+import { StreamingSource } from '../../movie/entities/streaming-source.entity';
 import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('episodes')
 export class Episode {
-  @ApiProperty({ description: 'شناسه یکتای قسمت' })
+  @ApiProperty({ description: 'The unique identifier for the episode.' })
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty({ description: 'شماره قسمت' })
-  @Column({ type: 'int' })
-  episodeNumber: number;
-
-  @ApiProperty({ description: 'عنوان قسمت' })
-  @Column({ type: 'varchar', length: 255 })
+  @ApiProperty({ description: 'The title of the episode.' })
+  @Column()
   title: string;
 
-  @ApiProperty({ description: 'توضیحات قسمت' })
-  @Column({ type: 'text', nullable: true })
+  @ApiProperty({ description: 'A brief description of the episode.' })
+  @Column('text')
   description: string;
 
-  @ApiProperty({ description: 'تاریخ انتشار' })
-  @Column({ type: 'date', nullable: true })
-  airDate: Date;
+  @ApiProperty({ description: 'The episode number.' })
+  @Column()
+  episodeNumber: number;
 
-  @ApiProperty({ description: 'امتیاز متوسط' })
-  @Column({ type: 'decimal', precision: 3, scale: 1, default: 0 })
-  voteAverage: number;
+  @ApiProperty({ description: 'The release date of the episode.' })
+  @Column()
+  releaseDate: Date;
 
-  @ApiProperty({ description: 'تعداد رای‌ها' })
-  @Column({ type: 'int', default: 0 })
-  voteCount: number;
-
-  @ApiProperty({ description: 'مسیر تصویر' })
-  @Column({ type: 'varchar', length: 500, nullable: true })
-  stillPath: string;
-
-  @ApiProperty({ description: 'مدت زمان (دقیقه)' })
-  @Column({ type: 'int', nullable: true })
+  @ApiProperty({ description: 'The runtime of the episode in minutes.' })
+  @Column()
   runtime: number;
 
-  @ApiProperty({ description: 'تاریخ ایجاد' })
+  @ManyToOne(() => Season, season => season.episodes, { onDelete: 'CASCADE' })
+  season: Season;
+
+  @ApiProperty({ description: 'The list of available streaming sources for the episode.' })
+  @OneToMany(() => StreamingSource, streamingSource => streamingSource.episode, { cascade: true })
+  streamingSources: StreamingSource[];
+
+  @ApiProperty({ description: 'The timestamp of when the episode was created.' })
   @CreateDateColumn()
   createdAt: Date;
 
-  @ApiProperty({ description: 'تاریخ بروزرسانی' })
+  @ApiProperty({ description: 'The timestamp of when the episode was last updated.' })
   @UpdateDateColumn()
   updatedAt: Date;
-
-  @ManyToOne(() => Season, season => season.episodes)
-  @JoinColumn({ name: 'seasonId' })
-  season: Season;
-
-  @Column()
-  seasonId: number;
-} 
+}

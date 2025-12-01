@@ -5,9 +5,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import * as fs from 'fs';
-import { AllExceptionsFilter } from './filters/AllExceptionsFilter';
-import { LOG_ERROR } from './elastic/persist/indices';
-import { Client } from '@elastic/elasticsearch';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import * as cookieParser from 'cookie-parser';
 import { I18nService, I18nValidationExceptionFilter, I18nValidationPipe } from 'nestjs-i18n';
 import { useContainer } from 'class-validator';
@@ -17,10 +15,12 @@ async function bootstrap() {
   app.setGlobalPrefix("/api")
 
   const config = new DocumentBuilder()
-    .setTitle('Backend Api')
-    .setDescription('')
+    .setTitle('Movie Streaming API')
+    .setDescription('API for a movie and series streaming application.')
     .setVersion('1.0')
-    .addTag('')
+    .addTag('Authentication', 'Endpoints for user authentication.')
+    .addTag('Admin', 'Endpoints for administrative tasks.')
+    .addTag('Public', 'Publicly accessible endpoints.')
     .addBearerAuth()
     .build();
 
@@ -56,36 +56,12 @@ async function bootstrap() {
   // This is important for class-validator to use NestJS's DI container
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
-  const i18nService = app.get(I18nService);
-  app.useGlobalFilters(new AllExceptionsFilter(i18nService as I18nService<Record<string, unknown>>))
+  app.useGlobalFilters(new HttpExceptionFilter());
   SwaggerModule.setup('api', app, document);
 
   app.enableCors({
     origin: process.env.CORS_ORIGIN,
   });
-
-  const elasticClient = new Client({
-    node: process.env.ELASTIC_HOST,
-    auth: {
-      username: process.env.ELATIC_USERNAME,
-      password: process.env.ELASTIC_PASSWORD,
-    }
-  })
-
-  process.on("unhandledRejection", (error: Error) => {
-    console.log(error)
-    elasticClient.index(
-      {
-        index: LOG_ERROR,
-        body: {
-          message: error.message,
-          stack: error.stack,
-          name: error.name,
-          timestamp: new Date().toISOString(),
-        }
-      }
-    );
-  })
 
   await app.listen(process.env.PORT ?? 3000);
 }

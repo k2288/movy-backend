@@ -2,169 +2,73 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Series } from './entities/series.entity';
-import { Season } from './entities/season.entity';
+import { CreateSeriesDto } from './dto/create-series.dto';
+import { UpdateSeriesDto } from './dto/update-series.dto';
 import { Episode } from './entities/episode.entity';
-import { SeriesDto, SeriesDetailDto, SeriesQueryDto, SeasonDto, EpisodeDto } from './dto/series.dto';
-import { PaginationDto, PaginatedResponseDto } from '../common/dto/pagination.dto';
 
 @Injectable()
 export class SeriesService {
   constructor(
     @InjectRepository(Series)
-    private seriesRepository: Repository<Series>,
-    @InjectRepository(Season)
-    private seasonRepository: Repository<Season>,
+    private readonly seriesRepository: Repository<Series>,
     @InjectRepository(Episode)
-    private episodeRepository: Repository<Episode>,
+    private readonly episodeRepository: Repository<Episode>,
   ) {}
 
-  async findAll(query: SeriesQueryDto, pagination: PaginationDto): Promise<PaginatedResponseDto<SeriesDto>> {
-    const { page = 1, limit = 20 } = pagination;
-    const skip = (page - 1) * limit;
+  async create(createSeriesDto: CreateSeriesDto): Promise<Series> {
+    const series = this.seriesRepository.create(createSeriesDto);
+    return this.seriesRepository.save(series);
+  }
 
-    const queryBuilder = this.seriesRepository
-      .createQueryBuilder('series')
-      .leftJoinAndSelect('series.genres', 'genre')
-      .leftJoinAndSelect('series.cast', 'cast')
-      .leftJoinAndSelect('cast.person', 'person');
+  async findAll(query: { search?: string; genre?: string; year?: number; sort?: string; page?: number; limit?: number }): Promise<{ data: Series[]; total: number }> {
+    const { search, genre, year, actor, sort, page = 1, limit = 10 } = query;
+    const qb = this.seriesRepository.createQueryBuilder('series');
 
-    // Apply search filter
-    if (query.search) {
-      queryBuilder.andWhere('series.title LIKE :search', { search: `%${query.search}%` });
+    if (search) {
+      qb.where('series.title LIKE :search', { search: `%${search}%` });
     }
 
-    // Apply genre filter
-    if (query.genre) {
-      queryBuilder.andWhere('genre.id = :genreId', { genreId: query.genre });
+    if (actor) {
+      qb.innerJoin('series.cast', 'cast')
+        .innerJoin('cast.person', 'person')
+        .andWhere('person.name LIKE :actor', { actor: `%${actor}%` });
     }
 
-    // Apply year filter
-    if (query.year) {
-      queryBuilder.andWhere('YEAR(series.firstAirDate) = :year', { year: query.year });
+    if (genre) {
+      qb.andWhere('series.genres.name = :genre', { genre });
     }
 
-    // Apply sorting
-    const sortBy = query.sortBy || 'popularity';
-    const sortOrder = query.sortOrder || 'desc';
-    
-    switch (sortBy) {
-      case 'voteAverage':
-        queryBuilder.orderBy('series.voteAverage', sortOrder.toUpperCase() as 'ASC' | 'DESC');
-        break;
-      case 'firstAirDate':
-        queryBuilder.orderBy('series.firstAirDate', sortOrder.toUpperCase() as 'ASC' | 'DESC');
-        break;
-      default:
-        queryBuilder.orderBy('series.popularity', sortOrder.toUpperCase() as 'ASC' | 'DESC');
+    if (year) {
+      qb.andWhere('YEAR(series.releaseDate) = :year', { year });
     }
 
-    const [series, total] = await queryBuilder
-      .skip(skip)
-      .take(limit)
-      .getManyAndCount();
-
-    const totalPages = Math.ceil(total / limit);
-
-    const seriesDtos = series.map(series => this.mapToSeriesDto(series));
-
-    return {
-      page,
-      totalResults: total,
-      totalPages,
-      results: seriesDtos,
-    };
-  }
-
-  async findOne(id: number): Promise<SeriesDetailDto> {
-    const series = await this.seriesRepository.findOne({
-      where: { id },
-      relations: ['genres', 'cast', 'cast.person'],
-    });
-
-    if (!series) {
-      throw new Error('سریال یافت نشد');
+    if (sort) {
+      qb.orderBy(`series.${sort}`, 'ASC');
     }
 
-    return this.mapToSeriesDetailDto(series);
+    qb.leftJoinAndSelect('series.seasons', 'seasons')
+      .leftJoinAndSelect('seasons.episodes', 'episodes')
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total };
   }
 
-  async findSeasons(id: number): Promise<SeasonDto[]> {
-    const seasons = await this.seasonRepository.find({
-      where: { seriesId: id },
-      relations: ['episodes'],
-      order: { seasonNumber: 'ASC' },
-    });
-
-    return seasons.map(season => this.mapToSeasonDto(season));
+  async findOne(id: number): Promise<Series> {
+    return this.seriesRepository.findOne({ where: { id }, relations: ['seasons', 'seasons.episodes'] });
   }
 
-  async findSeason(id: number, seasonNumber: number): Promise<SeasonDto> {
-    const season = await this.seasonRepository.findOne({
-      where: { seriesId: id, seasonNumber },
-      relations: ['episodes'],
-    });
-
-    if (!season) {
-      throw new Error('فصل یافت نشد');
-    }
-
-    return this.mapToSeasonDto(season);
+  async update(id: number, updateSeriesDto: UpdateSeriesDto): Promise<Series> {
+    await this.seriesRepository.update(id, updateSeriesDto);
+    return this.findOne(id);
   }
 
-  private mapToSeriesDto(series: Series): SeriesDto {
-    return {
-      id: series.id,
-      title: series.title,
-      description: series.description,
-      firstAirDate: series.firstAirDate,
-      voteAverage: series.voteAverage,
-      posterPath: series.posterPath,
-      backdropPath: series.backdropPath,
-      numberOfSeasons: series.numberOfSeasons,
-      numberOfEpisodes: series.numberOfEpisodes,
-      genres: series.genres?.map(genre => ({
-        id: genre.id,
-        name: genre.name,
-      })) || [],
-    };
+  async remove(id: number): Promise<void> {
+    await this.seriesRepository.delete(id);
   }
 
-  private mapToSeriesDetailDto(series: Series): SeriesDetailDto {
-    return {
-      ...this.mapToSeriesDto(series),
-      lastAirDate: series.lastAirDate,
-      status: series.status,
-      originalLanguage: series.originalLanguage,
-      voteCount: series.voteCount,
-      popularity: series.popularity,
-      createdAt: series.createdAt,
-      updatedAt: series.updatedAt,
-    };
+  async findEpisode(id: number): Promise<Episode> {
+    return this.episodeRepository.findOne({ where: { id } });
   }
-
-  private mapToSeasonDto(season: Season): SeasonDto {
-    return {
-      id: season.id,
-      seasonNumber: season.seasonNumber,
-      title: season.title,
-      description: season.description,
-      airDate: season.airDate,
-      posterPath: season.posterPath,
-      episodeCount: season.episodeCount,
-      episodes: season.episodes?.map(episode => this.mapToEpisodeDto(episode)) || [],
-    };
-  }
-
-  private mapToEpisodeDto(episode: Episode): EpisodeDto {
-    return {
-      id: episode.id,
-      episodeNumber: episode.episodeNumber,
-      title: episode.title,
-      description: episode.description,
-      airDate: episode.airDate,
-      voteAverage: episode.voteAverage,
-      stillPath: episode.stillPath,
-      runtime: episode.runtime,
-    };
-  }
-} 
+}

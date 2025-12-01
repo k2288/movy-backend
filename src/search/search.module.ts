@@ -1,17 +1,10 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { SearchController } from './search.controller';
-import { SearchService } from './search.service';
-import { Movie } from '../movie/entities/movie.entity';
-import { Series } from '../series/entities/series.entity';
-import { Person } from '../person/entities/person.entity';
+import { MovieModule } from '../movie/movie.module';
+import { SeriesModule } from '../series/series.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Movie, Series, Person]),
-  ],
+  imports: [MovieModule, SeriesModule],
   controllers: [SearchController],
-  providers: [SearchService],
-  exports: [SearchService],
 })
-export class SearchModule {} 
+export class SearchModule {}

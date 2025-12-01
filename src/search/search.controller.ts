@@ -1,19 +1,32 @@
 import { Controller, Get, Query } from '@nestjs/common';
+import { MovieService } from '../movie/movie.service';
+import { SeriesService } from '../series/series.service';
 import { ApiTags, ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { SearchService } from './search.service';
-import { SearchQueryDto, SearchResultDto } from './dto/search.dto';
 
-@ApiTags('جستجو')
+@ApiTags('Search')
 @Controller('search')
 export class SearchController {
-  constructor(private readonly searchService: SearchService) {}
+  constructor(
+    private readonly movieService: MovieService,
+    private readonly seriesService: SeriesService,
+  ) {}
 
+  @ApiOperation({ summary: 'Search for movies and series' })
+  @ApiQuery({ name: 'query', required: true, type: String })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiResponse({ status: 200, description: 'Return search results.' })
   @Get()
-  @ApiOperation({ summary: 'جستجو', description: 'جستجو در فیلم‌ها، سریال‌ها و اشخاص' })
-  @ApiQuery({ name: 'q', required: true, type: String, description: 'کلمه کلیدی جستجو' })
-  @ApiQuery({ name: 'type', required: false, enum: ['movie', 'series', 'person'], description: 'نوع جستجو' })
-  @ApiResponse({ status: 200, description: 'نتایج جستجو', type: [SearchResultDto] })
-  async search(@Query() query: SearchQueryDto): Promise<SearchResultDto[]> {
-    return this.searchService.search(query);
+  async search(
+    @Query('query') query: string,
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+  ) {
+    const [movies, series] = await Promise.all([
+      this.movieService.findAll({ search: query, page, limit }),
+      this.seriesService.findAll({ search: query, page, limit }),
+    ]);
+
+    return { movies, series };
   }
-} 
+}
