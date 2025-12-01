@@ -1,35 +1,60 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryGeneratedColumn, Unique, UpdateDateColumn } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { ContinueWatching } from './continue-watching.entity';
+import { Favorite } from './favorite.entity';
+import { ApiProperty } from '@nestjs/swagger';
+
+export enum UserRole {
+  ADMIN = 'admin',
+  USER = 'user',
+}
 
 @Entity('users')
-@Unique("unique_national_code", ['nationalCode', 'deletedAt'])
 export class User {
-    @PrimaryGeneratedColumn()
-    id: number;
+  @ApiProperty({ description: 'The unique identifier for the user.' })
+  @PrimaryGeneratedColumn()
+  id: number;
 
-    @Column({ length: 100,nullable:true })
-    password: string;
+  @ApiProperty({ description: 'The username of the user.' })
+  @Column({ unique: true })
+  username: string;
 
-    @Column({ length: 100 })
-    firstName: string;
+  @ApiProperty({ description: 'The email address of the user.' })
+  @Column({ unique: true })
+  email: string;
 
-    @Column({ length: 100 })
-    lastName: string;
+  @ApiProperty({ description: 'The hashed password of the user.' })
+  @Column()
+  password: string;
 
-    @Column({ length: 11 })
-    mobile: string;
+  @ApiProperty({ description: 'The role of the user (e.g., admin, user).', enum: UserRole })
+  @Column({
+    type: 'enum',
+    enum: UserRole,
+    default: UserRole.USER,
+  })
+  role: UserRole;
 
-    @Column({ length: 10 })
-    nationalCode: string;
+  @ApiProperty({ description: 'The refresh token for the user.' })
+  @Column({ nullable: true })
+  refreshToken: string;
 
-    @Column()
-    birthDate: string;
+  @ApiProperty({ description: 'The list of items the user is currently watching.' })
+  @OneToMany(() => ContinueWatching, continueWatching => continueWatching.user)
+  continueWatching: ContinueWatching[];
 
-    @CreateDateColumn()
-    createdAt: Date;
+  @ApiProperty({ description: 'The list of the user\'s favorite items.' })
+  @OneToMany(() => Favorite, favorite => favorite.user)
+  favorites: Favorite[];
 
-    @UpdateDateColumn()
-    updatedAt: Date;
+  @ApiProperty({ description: 'The timestamp of when the user was created.' })
+  @CreateDateColumn()
+  createdAt: Date;
 
-    @DeleteDateColumn()
-    deletedAt: Date;
+  @ApiProperty({ description: 'The timestamp of when the user was last updated.' })
+  @UpdateDateColumn()
+  updatedAt: Date;
+
+  @ApiProperty({ description: 'Whether the user is active or not.' })
+  @Column({ default: true })
+  isActive: boolean;
 }

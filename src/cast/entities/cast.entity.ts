@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { Movie } from '../../movie/entities/movie.entity';
 import { Series } from '../../series/entities/series.entity';
 import { Person } from '../../person/entities/person.entity';
@@ -6,48 +6,28 @@ import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('casts')
 export class Cast {
-  @ApiProperty({ description: 'شناسه یکتای بازیگر' })
+  @ApiProperty({ description: 'The unique identifier for the cast entry.' })
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty({ description: 'نام شخصیت' })
-  @Column({ type: 'varchar', length: 255 })
+  @ManyToOne(() => Movie, movie => movie.cast, { onDelete: 'CASCADE' })
+  movie: Movie;
+
+  @ManyToOne(() => Series, series => series.cast, { onDelete: 'CASCADE' })
+  series: Series;
+
+  @ManyToOne(() => Person, person => person.cast, { onDelete: 'CASCADE' })
+  person: Person;
+
+  @ApiProperty({ description: 'The name of the character.' })
+  @Column()
   character: string;
 
-  @ApiProperty({ description: 'ترتیب نمایش' })
-  @Column({ type: 'int', default: 0 })
-  order: number;
-
-  @ApiProperty({ description: 'نوع نقش' })
-  @Column({ type: 'varchar', length: 50, default: 'cast' })
-  type: string;
-
-  @ApiProperty({ description: 'تاریخ ایجاد' })
+  @ApiProperty({ description: 'The timestamp of when the cast entry was created.' })
   @CreateDateColumn()
   createdAt: Date;
 
-  @ApiProperty({ description: 'تاریخ بروزرسانی' })
+  @ApiProperty({ description: 'The timestamp of when the cast entry was last updated.' })
   @UpdateDateColumn()
   updatedAt: Date;
-
-  @ManyToOne(() => Movie, movie => movie.cast, { nullable: true })
-  @JoinColumn({ name: 'movieId' })
-  movie: Movie;
-
-  @Column({ nullable: true })
-  movieId: number;
-
-  @ManyToOne(() => Series, series => series.cast, { nullable: true })
-  @JoinColumn({ name: 'seriesId' })
-  series: Series;
-
-  @Column({ nullable: true })
-  seriesId: number;
-
-  @ManyToOne(() => Person, person => person.casts)
-  @JoinColumn({ name: 'personId' })
-  person: Person;
-
-  @Column()
-  personId: number;
-} 
+}

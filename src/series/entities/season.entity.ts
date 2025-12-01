@@ -1,53 +1,42 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { Series } from './series.entity';
 import { Episode } from './episode.entity';
 import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('seasons')
 export class Season {
-  @ApiProperty({ description: 'شناسه یکتای فصل' })
+  @ApiProperty({ description: 'The unique identifier for the season.' })
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty({ description: 'شماره فصل' })
-  @Column({ type: 'int' })
-  seasonNumber: number;
-
-  @ApiProperty({ description: 'عنوان فصل' })
-  @Column({ type: 'varchar', length: 255 })
+  @ApiProperty({ description: 'The title of the season.' })
+  @Column()
   title: string;
 
-  @ApiProperty({ description: 'توضیحات فصل' })
-  @Column({ type: 'text', nullable: true })
-  description: string;
+  @ApiProperty({ description: 'The season number.' })
+  @Column()
+  seasonNumber: number;
 
-  @ApiProperty({ description: 'تاریخ انتشار' })
-  @Column({ type: 'date', nullable: true })
-  airDate: Date;
+  @ApiProperty({ description: 'The release date of the season.' })
+  @Column()
+  releaseDate: Date;
 
-  @ApiProperty({ description: 'مسیر پوستر' })
-  @Column({ type: 'varchar', length: 500, nullable: true })
+  @ApiProperty({ description: 'The path to the poster image for the season.' })
+  @Column()
   posterPath: string;
 
-  @ApiProperty({ description: 'تعداد قسمت‌ها' })
-  @Column({ type: 'int', default: 0 })
-  episodeCount: number;
+  @ManyToOne(() => Series, series => series.seasons, { onDelete: 'CASCADE' })
+  series: Series;
 
-  @ApiProperty({ description: 'تاریخ ایجاد' })
+  @ApiProperty({ description: 'The list of episodes in the season.' })
+  @OneToMany(() => Episode, episode => episode.season, { cascade: true })
+  episodes: Episode[];
+
+  @ApiProperty({ description: 'The timestamp of when the season was created.' })
   @CreateDateColumn()
   createdAt: Date;
 
-  @ApiProperty({ description: 'تاریخ بروزرسانی' })
+  @ApiProperty({ description: 'The timestamp of when the season was last updated.' })
   @UpdateDateColumn()
   updatedAt: Date;
-
-  @ManyToOne(() => Series, series => series.seasons)
-  @JoinColumn({ name: 'seriesId' })
-  series: Series;
-
-  @Column()
-  seriesId: number;
-
-  @OneToMany(() => Episode, episode => episode.season)
-  episodes: Episode[];
-} 
+}

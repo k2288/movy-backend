@@ -1,7 +1,8 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToMany, JoinTable, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { Genre } from '../../genre/entities/genre.entity';
-import { Cast } from '../../cast/entities/cast.entity';
 import { ApiProperty } from '@nestjs/swagger';
+import { StreamingSource } from './streaming-source.entity';
+import { Cast } from '../../cast/entities/cast.entity';
 
 @Entity('movies')
 export class Movie {
@@ -73,6 +74,9 @@ export class Movie {
   })
   genres: Genre[];
 
-  @OneToMany(() => Cast, cast => cast.movie)
+  @OneToMany(() => StreamingSource, streamingSource => streamingSource.movie, { cascade: true })
+  streamingSources: StreamingSource[];
+
+  @OneToMany(() => Cast, cast => cast.movie, { cascade: true })
   cast: Cast[];
 } 

@@ -1,57 +1,37 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
-import { Cast } from '../../cast/entities/cast.entity';
+import { Cast } from '../cast/entities/cast.entity';
 import { ApiProperty } from '@nestjs/swagger';
 
-@Entity('people')
+@Entity('persons')
 export class Person {
-  @ApiProperty({ description: 'شناسه یکتای شخص' })
+  @ApiProperty({ description: 'The unique identifier for the person.' })
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty({ description: 'نام' })
-  @Column({ type: 'varchar', length: 255 })
+  @ApiProperty({ description: 'The name of the person.' })
+  @Column()
   name: string;
 
-  @ApiProperty({ description: 'نام مستعار' })
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  alsoKnownAs: string;
-
-  @ApiProperty({ description: 'تاریخ تولد' })
-  @Column({ type: 'date', nullable: true })
-  birthday: Date;
-
-  @ApiProperty({ description: 'محل تولد' })
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  placeOfBirth: string;
-
-  @ApiProperty({ description: 'مسیر تصویر پروفایل' })
-  @Column({ type: 'varchar', length: 500, nullable: true })
-  profilePath: string;
-
-  @ApiProperty({ description: 'بیوگرافی' })
-  @Column({ type: 'text', nullable: true })
+  @ApiProperty({ description: 'A brief biography of the person.' })
+  @Column('text')
   biography: string;
 
-  @ApiProperty({ description: 'جنسیت' })
-  @Column({ type: 'int', nullable: true })
-  gender: number;
+  @ApiProperty({ description: 'The birth date of the person.' })
+  @Column()
+  birthDate: Date;
 
-  @ApiProperty({ description: 'مشهوریت' })
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
-  popularity: number;
+  @ApiProperty({ description: 'The path to the profile image of the person.' })
+  @Column()
+  profilePath: string;
 
-  @ApiProperty({ description: 'وضعیت' })
-  @Column({ type: 'varchar', length: 50, default: 'Active' })
-  status: string;
+  @OneToMany(() => Cast, cast => cast.person)
+  cast: Cast[];
 
-  @ApiProperty({ description: 'تاریخ ایجاد' })
+  @ApiProperty({ description: 'The timestamp of when the person was created.' })
   @CreateDateColumn()
   createdAt: Date;
 
-  @ApiProperty({ description: 'تاریخ بروزرسانی' })
+  @ApiProperty({ description: 'The timestamp of when the person was last updated.' })
   @UpdateDateColumn()
   updatedAt: Date;
-
-  @OneToMany(() => Cast, cast => cast.person)
-  casts: Cast[];
-} 
+}

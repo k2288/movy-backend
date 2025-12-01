@@ -6,12 +6,10 @@ import { Series } from './entities/series.entity';
 import { Season } from './entities/season.entity';
 import { Episode } from './entities/episode.entity';
 import { Genre } from '../genre/entities/genre.entity';
-import { Cast } from '../cast/entities/cast.entity';
-import { Person } from '../person/entities/person.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Series, Season, Episode, Genre, Cast, Person]),
+    TypeOrmModule.forFeature([Series, Season, Episode, Genre])
   ],
   controllers: [SeriesController],
   providers: [SeriesService],
